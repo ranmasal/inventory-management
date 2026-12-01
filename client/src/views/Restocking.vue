@@ -95,7 +95,7 @@
             <tbody>
               <tr v-for="item in recommendation.items" :key="item.item_sku">
                 <td><strong>{{ item.item_sku }}</strong></td>
-                <td>{{ item.item_name }}</td>
+                <td>{{ translateProductName(item.item_name) }}</td>
                 <td>
                   <span :class="['badge', item.trend]">{{ t(`trends.${item.trend}`) }}</span>
                 </td>
@@ -126,7 +126,7 @@ const BUDGET_DEFAULT = 25000
 export default {
   name: 'Restocking',
   setup() {
-    const { t } = useI18n()
+    const { t, translateProductName } = useI18n()
     const loading = ref(true)
     const error = ref(null)
     const forecasts = ref([])
@@ -215,6 +215,7 @@ export default {
 
     return {
       t,
+      translateProductName,
       BUDGET_MIN,
       BUDGET_MAX,
       BUDGET_STEP,

@@ -7,7 +7,9 @@
     "quantity_needed": 1200,
     "quantity_available": 850,
     "days_delayed": 3,
-    "priority": "medium"
+    "priority": "medium",
+    "category": "Power Supplies",
+    "warehouse": "Tokyo"
   },
   {
     "id": "2",
@@ -17,7 +19,9 @@
     "quantity_needed": 45,
     "quantity_available": 35,
     "days_delayed": 2,
-    "priority": "high"
+    "priority": "high",
+    "category": "Actuators",
+    "warehouse": "London"
   },
   {
     "id": "3",
@@ -27,7 +31,9 @@
     "quantity_needed": 180,
     "quantity_available": 100,
     "days_delayed": 1,
-    "priority": "high"
+    "priority": "high",
+    "category": "Actuators",
+    "warehouse": "San Francisco"
   },
   {
     "id": "4",
@@ -37,6 +43,8 @@
     "quantity_needed": 450,
     "quantity_available": 275,
     "days_delayed": 5,
-    "priority": "medium"
+    "priority": "medium",
+    "category": "Circuit Boards",
+    "warehouse": "San Francisco"
   }
 ]

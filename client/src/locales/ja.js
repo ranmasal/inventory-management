@@ -7,6 +7,7 @@ export default {
     finance: '財務',
     demandForecast: '需要予測',
     restocking: '在庫補充',
+    reports: 'レポート',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -225,6 +226,57 @@ export default {
     }
   },
 
+  // Reports
+  reports: {
+    title: 'パフォーマンスレポート',
+    description: '四半期ごとの業績指標と月次トレンドを表示します',
+    loadError: 'レポートの読み込みに失敗しました: {message}',
+    noData: '選択したフィルターに一致する注文がありません',
+    quarterLabel: '{year}年第{quarter}四半期',
+    quarterly: {
+      title: '四半期別業績',
+      quarter: '四半期',
+      totalOrders: '総注文数',
+      totalRevenue: '総収益',
+      avgOrderValue: '平均注文額',
+      fulfillmentRate: '注文履行率'
+    },
+    trend: {
+      title: '月別収益トレンド'
+    },
+    monthly: {
+      title: '前月比分析',
+      month: '月',
+      orders: '注文数',
+      revenue: '収益',
+      change: '増減額',
+      growthRate: '成長率',
+      notAvailable: '該当なし'
+    },
+    stats: {
+      totalRevenueYtd: '総収益（年初来）',
+      totalRevenue: '総収益',
+      avgMonthlyRevenue: '月平均収益',
+      totalOrdersYtd: '総注文数（年初来）',
+      totalOrders: '総注文数',
+      bestQuarter: '最高業績の四半期'
+    }
+  },
+
+  // Backlog
+  backlog: {
+    title: 'バックログ管理',
+    subtitle: '在庫不足を把握し、解消します',
+    loading: 'バックログを読み込み中...',
+    loadError: 'バックログの読み込みに失敗しました: {message}',
+    highPriority: '高優先度',
+    mediumPriority: '中優先度',
+    lowPriority: '低優先度',
+    totalItems: '総バックログ品目数',
+    cardTitle: 'バックログ品目',
+    noMatches: '選択した場所またはカテゴリに一致するバックログ品目はありません'
+  },
+
   // Filters
   filters: {
     timePeriod: '期間',
@@ -370,6 +422,9 @@ export default {
     'Dual Layer PCB Assembly': '二層PCB組立',
     'Multi Layer PCB Assembly': '多層PCB組立',
     'Temperature Sensor Module': '温度センサーモジュール',
+    'High-Temperature Gasket': '耐熱ガスケット',
+    'Logic Controller Board': 'ロジックコントローラーボード',
+    'Steel Bearing Assembly': 'スチールベアリングASSY',
     'Humidity Sensor Module': '湿度センサーモジュール',
     'Pressure Sensor Module': '圧力センサーモジュール',
     'Proximity Sensor': '近接センサー',
@@ -397,7 +452,11 @@ export default {
     '48V DC Power Supply Unit': '48V DC電源ユニット',
     'USB-C PD 100W Power Supply': 'USB-C PD 100W電源',
     'Battery Backup Power Supply': 'バッテリバックアップ電源',
-    'Adjustable Bench Power Supply': '可変ベンチ電源'
+    'Adjustable Bench Power Supply': '可変ベンチ電源',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Electric Motor 5HP': '電動モータ5HP',
+    'Pressure Relief Valve': '圧力逃し弁',
+    'Industrial Widget Type A': '産業用ウィジェットAタイプ'
   },
 
   // Customer Names

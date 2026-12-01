@@ -241,3 +241,33 @@ class TestRootEndpoint:
         assert "version" in data
         assert isinstance(data["message"], str)
         assert isinstance(data["version"], str)
+
+
+class TestBacklogFilters:
+    """Backlog rows carry their own warehouse and category, so the endpoint filters on them."""
+
+    def test_backlog_rows_have_warehouse_and_category(self, client):
+        data = client.get("/api/backlog").json()
+        assert len(data) > 0
+        for item in data:
+            assert item["warehouse"]
+            assert item["category"]
+
+    def test_filter_by_warehouse_returns_only_matching_rows(self, client):
+        data = client.get("/api/backlog", params={"warehouse": "Tokyo"}).json()
+        assert len(data) > 0
+        assert all(item["warehouse"] == "Tokyo" for item in data)
+
+    def test_filter_by_category_is_case_insensitive(self, client):
+        data = client.get("/api/backlog", params={"category": "actuators"}).json()
+        assert len(data) > 0
+        assert all(item["category"].lower() == "actuators" for item in data)
+
+    def test_all_filter_is_ignored(self, client):
+        everything = client.get("/api/backlog").json()
+        filtered = client.get("/api/backlog", params={"warehouse": "all", "category": "all"}).json()
+        assert len(filtered) == len(everything)
+
+    def test_filter_with_no_matches_returns_empty_list(self, client):
+        data = client.get("/api/backlog", params={"warehouse": "Tokyo", "category": "Circuit Boards"}).json()
+        assert data == []
