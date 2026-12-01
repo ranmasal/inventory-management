@@ -1,8 +1,13 @@
-from fastapi import FastAPI, HTTPException
+import math
+import threading
+from datetime import datetime, timedelta
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from typing import List, Optional
-from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from pydantic import BaseModel, Field
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restocking_orders
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -45,6 +50,17 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
         filtered = [item for item in filtered if item.get('status', '').lower() == status.lower()]
 
     return filtered
+
+# FastAPI echoes the rejected value in its 422 body. A value such as 1e400 parses to
+# Infinity, which cannot be encoded as JSON, so the error response itself would fail
+# with a 500. Replacing the echoed input with a readable message keeps the 422.
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    details = [
+        {"loc": list(err.get("loc", [])), "msg": err.get("msg", "Invalid value")}
+        for err in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": details})
 
 # CORS middleware
 app.add_middleware(
@@ -89,6 +105,8 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    unit_cost: float
+    lead_time_days: int
 
 class BacklogItem(BaseModel):
     id: str
@@ -119,6 +137,44 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+# Upper limits for restocking requests. The budget cap matches the $50,000 top of the
+# budget slider. The quantity cap keeps line totals far from float overflow.
+MAX_RESTOCKING_BUDGET = 50_000
+MAX_RESTOCKING_QUANTITY = 100_000
+
+# Numbering and appending happen under one lock because FastAPI runs sync endpoints
+# in a thread pool, and two concurrent POSTs must not share an id or order number.
+_restocking_lock = threading.Lock()
+
+class RestockingLine(BaseModel):
+    item_sku: str
+    quantity: int = Field(le=MAX_RESTOCKING_QUANTITY)
+
+class CreateRestockingOrderRequest(BaseModel):
+    items: List[RestockingLine]
+    # The budget is range-checked in the handler, not with Field constraints. A NaN or
+    # Infinity value that fails a Field check is echoed back in FastAPI's 422 body, and
+    # that body cannot be serialized to JSON, so the client would get a 500.
+    budget: float
+
+class RestockingOrderLine(BaseModel):
+    item_sku: str
+    item_name: str
+    quantity: int
+    unit_cost: float
+    line_total: float
+
+class RestockingOrder(BaseModel):
+    id: str
+    order_number: str
+    items: List[RestockingOrderLine]
+    total_cost: float
+    budget: float
+    lead_time_days: int
+    status: str
+    created_date: str
+    expected_delivery: str
 
 # API endpoints
 @app.get("/")
@@ -165,6 +221,77 @@ def get_order(order_id: str):
 def get_demand_forecasts():
     """Get demand forecasts"""
     return demand_forecasts
+
+@app.post("/api/restocking-orders", response_model=RestockingOrder, status_code=201)
+def create_restocking_order(request: CreateRestockingOrderRequest):
+    """Submit a restocking order built from demand forecasts.
+
+    Unit costs and lead times are read from the server's demand data, never from
+    the request, so a client cannot change the price of an item.
+    """
+    # NaN passes every comparison below (nan < 0 and total > nan are both False), so it
+    # must be rejected explicitly or it would be stored on the order.
+    if not math.isfinite(request.budget):
+        raise HTTPException(status_code=400, detail="Budget must be a finite number")
+    if request.budget < 0:
+        raise HTTPException(status_code=400, detail="Budget cannot be negative")
+    if request.budget > MAX_RESTOCKING_BUDGET:
+        raise HTTPException(status_code=400, detail=f"Budget cannot be more than ${MAX_RESTOCKING_BUDGET:,}")
+    if not request.items:
+        raise HTTPException(status_code=400, detail="Select at least one item to restock")
+
+    demand_by_sku = {d["item_sku"]: d for d in demand_forecasts}
+    seen_skus = set()
+    lines = []
+    for line in request.items:
+        if line.quantity <= 0:
+            raise HTTPException(status_code=400, detail=f"Quantity for {line.item_sku} must be greater than zero")
+        if line.item_sku in seen_skus:
+            raise HTTPException(status_code=400, detail=f"{line.item_sku} is listed more than once")
+        demand = demand_by_sku.get(line.item_sku)
+        if demand is None:
+            raise HTTPException(status_code=400, detail=f"Unknown item SKU: {line.item_sku}")
+        seen_skus.add(line.item_sku)
+        lines.append(RestockingOrderLine(
+            item_sku=line.item_sku,
+            item_name=demand["item_name"],
+            quantity=line.quantity,
+            unit_cost=demand["unit_cost"],
+            line_total=round(line.quantity * demand["unit_cost"], 2),
+        ))
+
+    total_cost = round(sum(line.line_total for line in lines), 2)
+    if total_cost > request.budget:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Total ${total_cost:,.2f} is over the budget of ${request.budget:,.2f}"
+        )
+
+    # Naive local timestamps, matching the format used in orders.json
+    now = datetime.now().replace(microsecond=0)
+    # The order is complete when its slowest item arrives
+    lead_time_days = max(demand_by_sku[line.item_sku]["lead_time_days"] for line in lines)
+
+    with _restocking_lock:
+        next_number = len(restocking_orders) + 1
+        order = RestockingOrder(
+            id=str(next_number),
+            order_number=f"RST-{now.year}-{next_number:04d}",
+            items=lines,
+            total_cost=total_cost,
+            budget=request.budget,
+            lead_time_days=lead_time_days,
+            status="Submitted",
+            created_date=now.isoformat(),
+            expected_delivery=(now + timedelta(days=lead_time_days)).isoformat(),
+        )
+        restocking_orders.append(order.model_dump())
+    return order
+
+@app.get("/api/restocking-orders", response_model=List[RestockingOrder])
+def get_restocking_orders():
+    """List submitted restocking orders, newest first"""
+    return sorted(restocking_orders, key=lambda o: (o["created_date"], int(o["id"])), reverse=True)
 
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():
