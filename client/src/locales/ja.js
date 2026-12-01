@@ -263,6 +263,20 @@ export default {
     }
   },
 
+  // Backlog
+  backlog: {
+    title: 'バックログ管理',
+    subtitle: '在庫不足を把握し、解消します',
+    loading: 'バックログを読み込み中...',
+    loadError: 'バックログの読み込みに失敗しました: {message}',
+    highPriority: '高優先度',
+    mediumPriority: '中優先度',
+    lowPriority: '低優先度',
+    totalItems: '総バックログ品目数',
+    cardTitle: 'バックログ品目',
+    noMatches: '選択した場所またはカテゴリに一致するバックログ品目はありません'
+  },
+
   // Filters
   filters: {
     timePeriod: '期間',
@@ -435,7 +449,11 @@ export default {
     '48V DC Power Supply Unit': '48V DC電源ユニット',
     'USB-C PD 100W Power Supply': 'USB-C PD 100W電源',
     'Battery Backup Power Supply': 'バッテリバックアップ電源',
-    'Adjustable Bench Power Supply': '可変ベンチ電源'
+    'Adjustable Bench Power Supply': '可変ベンチ電源',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Electric Motor 5HP': '電動モータ5HP',
+    'Pressure Relief Valve': '圧力逃し弁',
+    'Industrial Widget Type A': '産業用ウィジェットAタイプ'
   },
 
   // Customer Names
