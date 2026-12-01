@@ -7,6 +7,7 @@ export default {
     finance: '財務',
     demandForecast: '需要予測',
     restocking: '在庫補充',
+    reports: 'レポート',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -222,6 +223,43 @@ export default {
       unitCost: '単価',
       lineTotal: '小計',
       leadTime: '納期（日数）'
+    }
+  },
+
+  // Reports
+  reports: {
+    title: 'パフォーマンスレポート',
+    description: '四半期ごとの業績指標と月次トレンドを表示します',
+    loadError: 'レポートの読み込みに失敗しました: {message}',
+    noData: '選択したフィルターに一致する注文がありません',
+    quarterLabel: '{year}年第{quarter}四半期',
+    quarterly: {
+      title: '四半期別業績',
+      quarter: '四半期',
+      totalOrders: '総注文数',
+      totalRevenue: '総収益',
+      avgOrderValue: '平均注文額',
+      fulfillmentRate: '注文履行率'
+    },
+    trend: {
+      title: '月別収益トレンド'
+    },
+    monthly: {
+      title: '前月比分析',
+      month: '月',
+      orders: '注文数',
+      revenue: '収益',
+      change: '増減額',
+      growthRate: '成長率',
+      notAvailable: '該当なし'
+    },
+    stats: {
+      totalRevenueYtd: '総収益（年初来）',
+      totalRevenue: '総収益',
+      avgMonthlyRevenue: '月平均収益',
+      totalOrdersYtd: '総注文数（年初来）',
+      totalOrders: '総注文数',
+      bestQuarter: '最高業績の四半期'
     }
   },
 
