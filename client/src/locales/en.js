@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -112,6 +113,9 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    submittedOrders: 'Submitted Orders',
+    submittedEmpty: 'No restocking orders yet. Submit one from the Restocking tab.',
+    submittedError: 'Could not load submitted orders: {message}',
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -125,7 +129,9 @@ export default {
       totalValue: 'Total Value',
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
-      actualDelivery: 'Actual Delivery'
+      actualDelivery: 'Actual Delivery',
+      submitted: 'Submitted',
+      leadTimeDays: 'Lead Time (Days)'
     }
   },
 
@@ -188,6 +194,37 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and restock the highest-demand items first',
+    budget: 'Budget',
+    budgetHint: 'Drag the slider to set how much you can spend',
+    recommended: 'Recommended Items',
+    noRecommendations: 'Nothing fits this budget. Increase the budget to see recommendations.',
+    itemCount: 'Items',
+    totalCost: 'Total Cost',
+    remaining: 'Remaining Budget',
+    leadTime: 'Lead Time',
+    leadTimeDays: '{count} days',
+    placeOrder: 'Place Order',
+    placing: 'Placing Order...',
+    orderPlaced: 'Order {orderNumber} submitted',
+    orderPlacedHint: 'It now appears under Submitted Orders on the Orders tab.',
+    viewOrders: 'View Orders',
+    orderError: 'Could not place order: {message}',
+    loadError: 'Failed to load demand forecasts: {message}',
+    table: {
+      sku: 'SKU',
+      itemName: 'Item Name',
+      trend: 'Trend',
+      quantity: 'Quantity',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time (Days)'
+    }
+  },
+
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -206,7 +243,8 @@ export default {
     backordered: 'Backordered',
     inStock: 'In Stock',
     lowStock: 'Low Stock',
-    adequate: 'Adequate'
+    adequate: 'Adequate',
+    submitted: 'Submitted'
   },
 
   // Trends

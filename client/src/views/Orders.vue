@@ -74,6 +74,60 @@
           </table>
         </div>
       </div>
+
+      <!-- Restocking orders: fetched separately, not part of the main orders list or its totals -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">{{ t('orders.submittedOrders') }} ({{ submittedOrders.length }})</h3>
+        </div>
+        <div v-if="submittedLoading" class="loading">{{ t('common.loading') }}</div>
+        <div v-else-if="submittedError" class="error">{{ submittedError }}</div>
+        <div v-else-if="submittedOrders.length === 0" class="submitted-empty">
+          {{ t('orders.submittedEmpty') }}
+        </div>
+        <div v-else class="table-container">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th class="col-order-number">{{ t('orders.table.orderNumber') }}</th>
+                <th class="col-items">{{ t('orders.table.items') }}</th>
+                <th class="col-value">{{ t('orders.table.totalValue') }}</th>
+                <th class="col-date">{{ t('orders.table.submitted') }}</th>
+                <th class="col-lead-time">{{ t('orders.table.leadTimeDays') }}</th>
+                <th class="col-date">{{ t('orders.table.expectedDelivery') }}</th>
+                <th class="col-status">{{ t('orders.table.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in submittedOrders" :key="order.id">
+                <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+                <td class="col-items">
+                  <details class="items-details">
+                    <summary class="items-summary">
+                      {{ t('orders.itemsCount', { count: order.items.length }) }}
+                    </summary>
+                    <div class="items-dropdown">
+                      <div v-for="line in order.items" :key="line.item_sku" class="item-entry">
+                        <span class="item-name">{{ translateProductName(line.item_name) }}</span>
+                        <span class="item-meta">{{ t('orders.quantity') }}: {{ line.quantity }} @ {{ formatUsd(line.unit_cost) }}</span>
+                      </div>
+                    </div>
+                  </details>
+                </td>
+                <td class="col-value"><strong>{{ formatUsd(order.total_cost) }}</strong></td>
+                <td class="col-date">{{ formatDate(order.created_date) }}</td>
+                <td class="col-lead-time">{{ order.lead_time_days }}</td>
+                <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
+                <td class="col-status">
+                  <span :class="['badge', getOrderStatusClass(order.status)]">
+                    {{ t(`status.${order.status.toLowerCase()}`) }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -95,6 +149,12 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+
+    // Restocking orders are separate from the main orders list: own state, own error,
+    // fetched once on mount and not affected by the global filters.
+    const submittedOrders = ref([])
+    const submittedLoading = ref(true)
+    const submittedError = ref(null)
 
     // Use shared filters
     const {
@@ -133,36 +193,70 @@ export default {
       return orders.value.filter(order => order.status === status)
     }
 
+    const loadSubmittedOrders = async () => {
+      try {
+        submittedLoading.value = true
+        // Server returns newest first; no sorting or filtering here
+        submittedOrders.value = await api.getRestockingOrders()
+        submittedError.value = null
+      } catch (err) {
+        // FastAPI validation errors return detail as an array, so only use it when it is a string
+        const detail = err.response?.data?.detail
+        const message = typeof detail === 'string' ? detail : err.message
+        submittedError.value = t('orders.submittedError', { message })
+        console.error('Failed to load submitted restocking orders:', err)
+      } finally {
+        submittedLoading.value = false
+      }
+    }
+
     const getOrderStatusClass = (status) => {
       const statusMap = {
         'Delivered': 'success',
         'Shipped': 'info',
         'Processing': 'warning',
-        'Backordered': 'danger'
+        'Backordered': 'danger',
+        'Submitted': 'info'
       }
       return statusMap[status] || 'info'
     }
 
+    // Restocking is USD only (budgets are set in dollars), so this does not use utils/currency.js
+    const formatUsd = (amount) => {
+      return Number(amount).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+    }
+
     const formatDate = (dateString) => {
+      // Returns '-' for null/undefined/empty/unparseable values instead of 'Invalid Date'
+      if (!dateString) return '-'
+      const date = new Date(dateString)
+      if (isNaN(date.getTime())) return '-'
       const { currentLocale } = useI18n()
       const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return new Date(dateString).toLocaleDateString(locale, {
+      return date.toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     }
 
-    onMounted(loadOrders)
+    onMounted(() => {
+      loadOrders()
+      loadSubmittedOrders()
+    })
 
     return {
       t,
       loading,
       error,
       orders,
+      submittedOrders,
+      submittedLoading,
+      submittedError,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
+      formatUsd,
       currencySymbol,
       translateProductName,
       translateCustomerName
@@ -201,6 +295,16 @@ export default {
 
 .col-value {
   width: 120px;
+}
+
+.col-lead-time {
+  width: 110px;
+  text-align: center;
+}
+
+.submitted-empty {
+  padding: 1rem 1.25rem;
+  color: #64748b;
 }
 
 /* Items details styling */
