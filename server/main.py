@@ -117,6 +117,9 @@ class BacklogItem(BaseModel):
     quantity_available: int
     days_delayed: int
     priority: str
+    # Optional so older records without these fields still validate
+    category: Optional[str] = None
+    warehouse: Optional[str] = None
     has_purchase_order: Optional[bool] = False
 
 class PurchaseOrder(BaseModel):
@@ -294,11 +297,14 @@ def get_restocking_orders():
     return sorted(restocking_orders, key=lambda o: (o["created_date"], int(o["id"])), reverse=True)
 
 @app.get("/api/backlog", response_model=List[BacklogItem])
-def get_backlog():
-    """Get backlog items with purchase order status"""
+def get_backlog(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None
+):
+    """Get backlog items with purchase order status, optionally filtered by warehouse and category"""
     # Add has_purchase_order flag to each backlog item
     result = []
-    for item in backlog_items:
+    for item in apply_filters(backlog_items, warehouse, category):
         item_dict = dict(item)
         # Check if this backlog item has a purchase order
         has_po = any(po["backlog_item_id"] == item["id"] for po in purchase_orders)

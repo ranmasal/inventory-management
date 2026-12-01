@@ -91,7 +91,6 @@ const { selectedLocation, selectedCategory, getCurrentFilters } = useFilters()
 const loading = ref(true)
 const error = ref(null) // raw message; translated in the template so it follows the language switcher
 const allBacklogItems = ref([])
-const inventoryItems = ref([])
 
 const localeTag = computed(() => (currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'))
 const formatCount = (value) => Number(value).toLocaleString(localeTag.value)
@@ -107,17 +106,9 @@ const translatePriority = (priority) => {
 // Never show a negative shortage, even if the data ever reports more available than needed
 const getShortage = (item) => Math.max(0, item.quantity_needed - item.quantity_available)
 
-// The backlog endpoint takes no filters and backlog rows have no warehouse or category, so
-// Location and Category are applied by keeping only backlog items whose SKU appears in the
-// inventory returned for the same filters. Time Period and Order Status do not apply here.
-const backlogItems = computed(() => {
-  if (selectedLocation.value === 'all' && selectedCategory.value === 'all') {
-    return allBacklogItems.value
-  }
-
-  const validSkus = new Set(inventoryItems.value.map(item => item.sku))
-  return allBacklogItems.value.filter(b => validSkus.has(b.item_sku))
-})
+// Location and Category are applied by the server, which filters backlog rows on their own
+// warehouse and category fields. Time Period and Order Status do not apply to backlog.
+const backlogItems = computed(() => allBacklogItems.value)
 
 const priorityCounts = computed(() => {
   const counts = { high: 0, medium: 0, low: 0 }
@@ -146,13 +137,9 @@ const loadData = async () => {
   error.value = null
   try {
     const filters = getCurrentFilters()
-    const [backlogData, inventoryData] = await Promise.all([
-      api.getBacklog(),
-      api.getInventory({ warehouse: filters.warehouse, category: filters.category })
-    ])
+    const backlogData = await api.getBacklog({ warehouse: filters.warehouse, category: filters.category })
     if (requestId !== latestRequestId) return
     allBacklogItems.value = backlogData
-    inventoryItems.value = inventoryData
   } catch (err) {
     if (requestId !== latestRequestId) return
     error.value = err.message

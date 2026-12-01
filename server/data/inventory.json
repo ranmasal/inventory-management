@@ -382,5 +382,53 @@
     "unit_cost": 185.50,
     "location": "Warehouse C-11",
     "last_updated": "2025-09-21T15:20:00"
+  },
+  {
+    "id": "33",
+    "sku": "FLT-405",
+    "name": "Oil Filter Cartridge",
+    "category": "Power Supplies",
+    "warehouse": "Tokyo",
+    "quantity_on_hand": 850,
+    "reorder_point": 200,
+    "unit_cost": 9.80,
+    "location": "Warehouse T-01",
+    "last_updated": "2025-09-30T10:30:00"
+  },
+  {
+    "id": "34",
+    "sku": "MTR-304",
+    "name": "Electric Motor 5HP",
+    "category": "Actuators",
+    "warehouse": "London",
+    "quantity_on_hand": 35,
+    "reorder_point": 20,
+    "unit_cost": 410.00,
+    "location": "Warehouse L-01",
+    "last_updated": "2025-09-30T10:30:00"
+  },
+  {
+    "id": "35",
+    "sku": "VLV-506",
+    "name": "Pressure Relief Valve",
+    "category": "Actuators",
+    "warehouse": "San Francisco",
+    "quantity_on_hand": 100,
+    "reorder_point": 60,
+    "unit_cost": 62.00,
+    "location": "Warehouse SF-01",
+    "last_updated": "2025-09-30T10:30:00"
+  },
+  {
+    "id": "36",
+    "sku": "WDG-001",
+    "name": "Industrial Widget Type A",
+    "category": "Circuit Boards",
+    "warehouse": "San Francisco",
+    "quantity_on_hand": 275,
+    "reorder_point": 150,
+    "unit_cost": 38.00,
+    "location": "Warehouse SF-02",
+    "last_updated": "2025-09-30T10:30:00"
   }
 ]
